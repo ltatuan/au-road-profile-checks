@@ -29,6 +29,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--sag", choices=["headlight", "comfort"], default="headlight")
     c.add_argument("--min-length", type=float, default=0.0, help="minimum curve length from your standard (m)")
 
+    c.add_argument("--k-crest", type=float, help="approved crest K, replaces the calculated minimum")
+    c.add_argument("--k-sag", type=float, help="approved sag K, replaces the calculated minimum")
+
     a = p.parse_args(argv)
     try:
         if a.cmd == "k":
@@ -42,7 +45,8 @@ def main(argv: list[str] | None = None) -> int:
             code = 0
         else:
             out = profile.check_profile(
-                profile.read_pvis(a.csv), a.speed, a.rt_crest, a.rt_sag, a.d, a.sag, a.min_length
+                profile.read_pvis(a.csv), a.speed, a.rt_crest, a.rt_sag, a.d, a.sag, a.min_length,
+                k_crest=a.k_crest, k_sag=a.k_sag,
             )
             code = 0 if out["all_pass"] else 2
     except (ValueError, OSError) as e:

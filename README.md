@@ -46,6 +46,9 @@ Exit codes: 0 = all pass, 1 = input error, 2 = something needs attention.
 | Reaction time, sag | 2.5 s | `--rt-sag` |
 | Sag criterion | headlight | `--sag comfort` |
 | Minimum curve length | none | `--min-length` |
+| Minimum K | calculated from the inputs above | `--k-crest`, `--k-sag` |
+
+Use `--k-crest` and `--k-sag` when the road authority has approved a different K. Curves checked against a K below the calculated minimum are marked `"departure": true`.
 
 **Reaction time differs between states.** Main Roads WA, for example, sets 2.5 s as desirable and treats 2.0 s on rural roads as a departure. Set the values your road authority requires.
 

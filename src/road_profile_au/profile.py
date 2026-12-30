@@ -35,6 +35,8 @@ def check_profile(
     sag: str = "headlight",
     min_length: float = 0.0,
     round_to: float = 5.0,
+    k_crest: float | None = None,
+    k_sag: float | None = None,
 ) -> dict:
     """Check every interior PVI.
 
@@ -46,6 +48,9 @@ def check_profile(
         NO_CURVE  Grade change with no vertical curve.
 
     min_length comes from your governing standard; no default is assumed.
+
+    k_crest and k_sag replace the calculated minimum, for example when the road
+    authority approved a lower value. Affected curves get departure = true.
     """
     if len(pvis) < 3:
         raise ValueError("At least 3 PVIs are required")
@@ -59,12 +64,14 @@ def check_profile(
         raise ValueError("sag must be 'headlight' or 'comfort'")
     if min_length < 0 or round_to <= 0:
         raise ValueError("min_length must be >= 0 and round_to > 0")
+    if any(k is not None and not (math.isfinite(k) and k > 0) for k in (k_crest, k_sag)):
+        raise ValueError("k_crest and k_sag must be positive numbers")
 
     s_crest = curves.stopping_sight_distance(speed, rt_crest, d)
     s_sag = curves.stopping_sight_distance(speed, rt_sag, d)
     # Rounded the same way as the published tables, so a design at the table value passes.
-    k_crest = round(curves.crest_k(s_crest), 1)
-    k_sag = float(round(curves.sag_k_headlight(s_sag) if sag == "headlight" else curves.sag_k_comfort(speed)))
+    calc_crest = round(curves.crest_k(s_crest), 1)
+    calc_sag = float(round(curves.sag_k_headlight(s_sag) if sag == "headlight" else curves.sag_k_comfort(speed)))
 
     grades = [100.0 * (b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(pvis, pvis[1:])]
     rows = []
@@ -75,7 +82,8 @@ def check_profile(
         if change < 1e-6:
             continue
         kind = "crest" if g2 < g1 else "sag"
-        k_min = k_crest if kind == "crest" else k_sag
+        k_calc, k_set = (calc_crest, k_crest) if kind == "crest" else (calc_sag, k_sag)
+        k_min = k_calc if k_set is None else k_set
         k = length / change
         notes = []
         if length == 0:
@@ -96,6 +104,7 @@ def check_profile(
             "chainage": ch, "type": kind,
             "grade_in": round(g1, 3), "grade_out": round(g2, 3), "change": round(change, 3),
             "length": length, "k": round(k, 2), "k_min": k_min,
+            "k_calculated": k_calc, "departure": k_min < k_calc,
             "length_required": math.ceil(required / round_to - 1e-9) * round_to,
             "status": status, "notes": notes, "_i": i,
         })

@@ -61,3 +61,14 @@ def test_cli_exit_codes(tmp_path, capsys):
     assert main(["check", str(f), "--speed", "80"]) == 2
     f.write_text("station,level\n0,1\n")
     assert main(["check", str(f), "--speed", "50"]) == 1
+
+
+def test_approved_k_is_marked_as_departure():
+    r = one(30, k_crest=5)
+    assert (r["status"], r["departure"], r["k_calculated"], r["length_required"]) == ("PASS", True, 6.8, 30)
+    assert one(45)["departure"] is False
+
+
+def test_bad_approved_k():
+    with pytest.raises(ValueError):
+        one(30, k_crest=0)
