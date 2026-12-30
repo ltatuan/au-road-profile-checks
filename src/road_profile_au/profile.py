@@ -5,7 +5,7 @@ import csv
 import math
 from collections.abc import Sequence
 
-from . import curves
+from . import curves, sight
 
 PASS, REVIEW, FAIL, NO_CURVE = "PASS", "REVIEW", "FAIL", "NO_CURVE"
 
@@ -51,6 +51,11 @@ def check_profile(
 
     k_crest and k_sag replace the calculated minimum, for example when the road
     authority approved a lower value. Affected curves get departure = true.
+
+    K minimums assume level grade. The "sight" result then checks sight distance
+    along the profile with grade correction, in both directions. A shortfall of
+    5 m or more is FAIL, less is REVIEW: AGRD03 rounds corrected distances to 5 m.
+    Zones that overlap a departure curve are listed but do not affect all_pass.
     """
     if len(pvis) < 3:
         raise ValueError("At least 3 PVIs are required")
@@ -118,7 +123,24 @@ def check_profile(
             row["status"] = FAIL
             row["notes"].append("overlaps the adjacent curve or profile end")
 
+    overlap = any("overlaps" in n for r in rows for n in r["notes"])
+    zones, checked = [], {}
+    if not overlap:
+        departures = [(r["chainage"] - r["length"] / 2, r["chainage"] + r["length"] / 2) for r in rows if r["departure"]]
+        kinds = [("stopping", rt_crest)] + ([("headlight", rt_sag)] if sag == "headlight" else [])
+        for kind, rt in kinds:
+            result = sight.check_sight(pvis, speed, rt, d, kind)
+            checked[kind] = result["checked"]
+            zones += result["zones"]
+        for z in zones:
+            ahead = z["required"] if z["direction"] == "increasing" else -z["required"]
+            low, high = min(z["from"], z["to"], z["to"] + ahead), max(z["from"], z["to"], z["to"] + ahead)
+            z["departure"] = any(low < b and high > a for a, b in departures)
+            z["status"] = FAIL if z["shortfall"] >= 5 else REVIEW
+
     return {
         "speed": speed, "ssd_crest": round(s_crest, 1), "ssd_sag": round(s_sag, 1),
-        "sag_criterion": sag, "all_pass": all(r["status"] == PASS for r in rows), "curves": rows,
+        "sag_criterion": sag, "all_pass": all(r["status"] == PASS for r in rows) and all(z["departure"] for z in zones),
+        "curves": rows,
+        "sight": {"checked": checked, "zones": zones},
     }

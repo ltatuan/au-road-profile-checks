@@ -48,6 +48,17 @@ The sample file has one grade change with no curve at Ch 400, so the check exits
 | `FAIL` | K or minimum length is not met, or curves overlap |
 | `NO_CURVE` | Grade change with no vertical curve |
 
+### Sight distance on grades
+
+K minimums assume level grade. A curve can meet the K table and still be short of sight distance on a downgrade, because braking takes longer. For example, a crest at the 80 km/h minimum (K = 29.3) between -2% and -8% needs 131.6 m but gives 114.6 m.
+
+`check` therefore also tests every 5 m along the profile, in both travel directions. The required distance uses the average grade over the braking length, the approach AGRD Part 3 specifies for grade corrections. Results are under `sight`:
+
+- `zones`: where sight distance is short, with the required and available distance. A shortfall of 5 m or more is `FAIL`, less is `REVIEW`. Differences within 1% are ignored.
+- `checked`: the chainages covered in each direction. Near the end of the profile a full stopping distance does not fit, so extend the profile past your limit of works.
+
+This is stricter than the usual hand method, which applies one average grade to the whole crest. Expect small `REVIEW` zones on curves designed exactly at the table minimum.
+
 Exit codes: 0 = all pass, 1 = input error, 2 = something needs attention.
 
 ## Defaults
@@ -75,13 +86,15 @@ Equations follow the method in Austroads *Guide to Road Design Part 3*. The test
 | Sag K, headlight (Table 8.9.1) | 16 | 40-110 km/h |
 | Sag K, comfort at 0.05g (Table 8.9.1) | 4 | 40-70 km/h |
 
+Station-by-station sight distance is tested against the closed-form equations and hand calculations.
+
 Run them with `pytest`.
 
 ## Limitations
 
 - Cars on sealed roads only. Trucks need a separate check.
-- `check` uses level-grade sight distance. For steep downgrades, use `stopping_sight_distance(..., grade=-6)`.
-- Horizontal curves, overtaking and intersection sight distance are not covered.
+- Sight distance is checked on the vertical profile only. Horizontal curves, cut batters, barriers and vegetation can reduce it further.
+- Horizontal curve radius, overtaking and intersection sight distance are not covered.
 - This project is not affiliated with or endorsed by Austroads. Austroads tables are not reproduced here; check the current guide and your road authority's supplement.
 - This is a calculation aid, not a substitute for engineering judgment or review by a qualified engineer.
 

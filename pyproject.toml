@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "au-road-profile-checks"
-version = "0.1.0"
+version = "0.2.0"
 description = "Vertical curve and stopping sight distance checks for Australian road design, with a JSON CLI for scripts and AI agents"
 readme = "README.md"
 license = { file = "LICENSE" }

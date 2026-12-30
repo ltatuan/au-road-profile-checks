@@ -2,4 +2,4 @@
 from . import curves, profile
 
 __all__ = ["curves", "profile"]
-__version__ = "0.1.0"
+__version__ = "0.2.0"
