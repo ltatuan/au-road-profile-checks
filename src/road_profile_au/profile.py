@@ -101,9 +101,9 @@ def check_profile(
                 notes.append("shorter than minimum length")
         required = max(change * k_min, min_length)
         rows.append({
-            "chainage": ch, "type": kind,
+            "chainage": round(ch, 3), "type": kind,
             "grade_in": round(g1, 3), "grade_out": round(g2, 3), "change": round(change, 3),
-            "length": length, "k": round(k, 2), "k_min": k_min,
+            "length": round(length, 3), "k": round(k, 2), "k_min": k_min,
             "k_calculated": k_calc, "departure": k_min < k_calc,
             "length_required": math.ceil(required / round_to - 1e-9) * round_to,
             "status": status, "notes": notes, "_i": i,

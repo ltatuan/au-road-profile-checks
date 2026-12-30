@@ -8,7 +8,7 @@ import argparse
 import json
 import sys
 
-from . import curves, profile
+from . import curves, landxml, profile
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -20,8 +20,9 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("--rt", type=float, default=2.0, help="reaction time (s)")
     k.add_argument("--d", type=float, default=0.36, help="deceleration coefficient")
 
-    c = sub.add_parser("check", help="check a profile CSV (chainage, level, length)")
-    c.add_argument("csv")
+    c = sub.add_parser("check", help="check a profile from CSV or LandXML")
+    c.add_argument("file", help="CSV (chainage, level, length) or LandXML (.xml)")
+    c.add_argument("--profile", help="LandXML profile name, needed if the file has more than one")
     c.add_argument("--speed", type=float, required=True, help="design speed (km/h)")
     c.add_argument("--rt-crest", type=float, default=2.0)
     c.add_argument("--rt-sag", type=float, default=2.5)
@@ -44,8 +45,12 @@ def main(argv: list[str] | None = None) -> int:
             }
             code = 0
         else:
+            if a.file.lower().endswith(".xml"):
+                pvis = landxml.read_pvis(a.file, a.profile)
+            else:
+                pvis = profile.read_pvis(a.file)
             out = profile.check_profile(
-                profile.read_pvis(a.csv), a.speed, a.rt_crest, a.rt_sag, a.d, a.sag, a.min_length,
+                pvis, a.speed, a.rt_crest, a.rt_sag, a.d, a.sag, a.min_length,
                 k_crest=a.k_crest, k_sag=a.k_sag,
             )
             code = 0 if out["all_pass"] else 2

@@ -2,7 +2,7 @@
 
 Checks vertical curves and stopping sight distance on Australian road profiles. Use it from Python, the command line, or an AI coding agent.
 
-It reads a list of PVIs, works out A and K for every curve, and reports which curves fall short and how long they need to be. K is L / A, the same definition Civil 3D uses.
+It reads a LandXML file exported from Civil 3D or a CSV of PVIs, works out A and K for every curve, and reports which curves fall short and how long they need to be. K is L / A, the same definition Civil 3D uses.
 
 ## Quick start
 
@@ -14,6 +14,19 @@ pip install -e ".[dev]"
 rpau k --speed 60
 rpau check examples/profile.csv --speed 60
 ```
+
+### LandXML from Civil 3D
+
+In Civil 3D, use Output > Export to LandXML and select the alignment with its design profile. Then run:
+
+```bash
+rpau check alignment.xml --speed 60
+rpau check alignment.xml --speed 60 --profile "Main Road/Design"
+```
+
+`--profile` is only needed when the file holds more than one design profile. The file must be metric. Asymmetrical and circular vertical curves are rejected, and station equations are ignored.
+
+### CSV
 
 The CSV needs three columns, in metres. A zero or blank `length` means no vertical curve.
 
